@@ -1,6 +1,7 @@
-import "./index.css";
-import { Footer } from "./layout/Footer";
-import { Navbar } from "./layout/Navbar";
+import { Backdrop } from "./components/background/Backdrop";
+import { useScrollDriver } from "./hooks/useScrollDriver";
+import { ArcNav } from "./layout/ArcNav";
+import { TopBar } from "./layout/TopBar";
 import { About } from "./sections/About";
 import { Contact } from "./sections/Contact";
 import { Experience } from "./sections/Experience";
@@ -8,9 +9,12 @@ import { Hero } from "./sections/Hero";
 import { Projects } from "./sections/Projects";
 
 function App() {
+  const current = useScrollDriver();
   return (
-    <div className="min-h-screen overflow-x-hidden">
-      <Navbar />
+    <>
+      <Backdrop isHome={current === 0} />
+      <TopBar />
+      <ArcNav current={current} />
       <main>
         <Hero />
         <About />
@@ -18,8 +22,7 @@ function App() {
         <Experience />
         <Contact />
       </main>
-      <Footer />
-    </div>
+    </>
   );
 }
 

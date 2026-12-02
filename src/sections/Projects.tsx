@@ -1,159 +1,126 @@
-import { ArrowUpRight, Github } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Section } from "../components/Section";
+import { numerals, projects, type Project } from "../data/content";
+import { isReducedMotion } from "../hooks/useReducedMotion";
 
-const projects = [
-  {
-    title: "Agri Rescue Platform",
-    description:
-      "Architected a 7-service microservices platform for agricultural produce rescue with event-driven design (RabbitMQ), the outbox pattern, and idempotent consumers for reliable processing.",
-    image: "",
-    tags: [
-      "Java",
-      "Spring Boot",
-      "React",
-      "TypeScript",
-      "PostgreSQL",
-      "RabbitMQ",
-      "Docker",
-    ],
-    link: "",
-    github: "https://github.com/chauu335/agri-rescue-platform",
-  },
-  {
-    title: "Event Lottery System",
-    description:
-      "Developed an Android event lottery app with real-time data, multi-role workflows, QR check-ins, and automated notifications.",
-    image: "/event_lottery_thumbnail.png",
-    tags: ["Java", "Firebase", "XML"],
-    link: "https://drive.google.com/file/d/1Rul9wUiP2nOIeeRqxCXOoFIvOLzlX5B1/view?usp=drive_link",
-    github: "https://github.com/CMPUT301F25basket/shopping-basket",
-  },
-  {
-    title: "Optimizer Animated Visualizer",
-    description:
-      "Interactive visualization tool comparing machine learning optimizers (SGD, Adam, RMSprop) with real-time animated learning curves.",
-    image: "/optimizer_visualizer_thumbnail.png",
-    tags: ["Python", "React", "Typescript", "Recharts", "Node.js"],
-    link: "",
-    github: "https://github.com/chauu335/optimizer-visualizer",
-  },
-  {
-    title: "Web-based Document Editor",
-    description:
-      "Built a document editor with full styling, async database functions for user auth, and document management.",
-    image: "/journal_app_thumbnail.png",
-    tags: ["TypeScript", "React", "Node.js", "PostgreSQL"],
-    link: "",
-    github: "https://github.com/chauu335/journal-app",
-  },
-  {
-    title: "Social Media App",
-    description:
-      "In a team of four, developed a CLI social media platform, enabling user authentication, posting, following, and search. Focused on data integrity with robust validation and protected database operations.",
-    image: "/social_media_thumbnail.png",
-    tags: ["Python", "SQLite"],
-    link: "",
-    github:
-      "https://github.com/CMPUT291-F24/assignment-3-aacd-cmput-291-mini-project-1",
-  },
-];
+function Detail({ p }: { p: Project }) {
+  return (
+    <>
+      <div className="frame-title">{p.title}</div>
+      <div className="detail-meta">{p.context}</div>
+      <div className="detail-row">
+        <span>Stack</span>
+        <span>
+          {p.stack.map((t) => (
+            <span key={t} className="chip">
+              {t}
+            </span>
+          ))}
+        </span>
+      </div>
+      <div className="detail-row">
+        <span>Summary</span>
+        <span>{p.summary}</span>
+      </div>
+      {p.link && (
+        <div className="detail-actions">
+          <a className="btn ghost small" href={p.link.href} target="_blank" rel="noreferrer">
+            {p.link.label}
+          </a>
+        </div>
+      )}
+    </>
+  );
+}
+
+type Phase = "" | "closing" | "reopening";
 
 export const Projects = () => {
+  const [selected, setSelected] = useState(0); // highlighted in the list (changes immediately)
+  const [shown, setShown] = useState(0); // content in the box (changes once the box has folded)
+  const [phase, setPhase] = useState<Phase>("");
+  const [minHeight, setMinHeight] = useState<number>();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const token = useRef(0);
+  const timers = useRef<number[]>([]);
+
+  // Reserve the tallest project's height so switching never shifts the layout.
+  useEffect(() => {
+    const measure = () => {
+      const boxes = [...(measureRef.current?.children ?? [])] as HTMLElement[];
+      setMinHeight(Math.max(...boxes.map((b) => b.offsetHeight)));
+    };
+    measure();
+    document.fonts.ready.then(measure); // web fonts change text height once loaded
+    addEventListener("resize", measure);
+    const pending = timers.current;
+    return () => {
+      removeEventListener("resize", measure);
+      pending.forEach(clearTimeout);
+    };
+  }, []);
+
+  const choose = (i: number) => {
+    if (i === selected) return;
+    setSelected(i);
+    const visible = boxRef.current?.closest("section")?.classList.contains("seen");
+    if (isReducedMotion() || !visible) {
+      setShown(i);
+      setPhase("");
+      return;
+    }
+    // fold to the centre line, swap content, unfold; a newer click cancels this one's later steps
+    const t = ++token.current;
+    setPhase("closing");
+    timers.current.push(
+      window.setTimeout(() => {
+        if (t !== token.current) return;
+        setShown(i);
+        setPhase("reopening");
+        timers.current.push(window.setTimeout(() => t === token.current && setPhase(""), 600));
+      }, 260),
+    );
+  };
+
   return (
-    <section id="projects" className="py-32 relative overflow-hidden">
-      {/* Background Glow */}
-      <div className="absolute top-1/4 right-0 w-96 h-96 bg-base-content/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-1/4 left-0 w-64 h-64 bg-primary/7.5 rounded-full blur-3xl" />
-
-      <div className="container mx-auto px-6 relative z-10">
-        {/* Section Header */}
-        <div className="text-center mx-auto max-w-3xl mb-16">
-          <span className="text-sm font-medium tracking-wider uppercase animate-fade-in">
-            Featured Projects
-          </span>
-          <h2 className="text-4xl md:text-5xl font-bold mt-4 mb-6 animate-fade-in animation-delay-100">
-            Learning by
-            <span className="italic text-accent-content"> building</span>
+    <Section id="projects">
+      <div className="proj">
+        <div className="proj-left">
+          <div className="eyebrow">III · Projects</div>
+          <h2>
+            Selected <em>work</em>
           </h2>
-          <p className="text-accent-content/70 animate-fade-in animation-delay-200">
-            A selection of projects showcasing my skills and experience through
-            examples of my work.
-          </p>
+          <ul className="ruled proj-list">
+            {projects.map((p, i) => (
+              <li key={p.title}>
+                <button aria-pressed={i === selected} onClick={() => choose(i)}>
+                  <span className="num">{numerals[i]}</span>
+                  <span className="t">{p.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
-
-        {/* Projects Grid */}
-        <div className="grid md:grid-cols-2 gap-8">
-          {projects.map((project, index) => (
-            <div
-              className="group glass-custom rounded-2xl overflow-hidden animate-fade-in md:row-span-1"
-              key={index}
-              style={{ animationDelay: `${(index + 1) * 100}ms` }}
-            >
-              {/* Image */}
-              <div className="relative overflow-hidden aspect-video">
-                <img
-                  src={project.image}
-                  alt={project.title}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-linear-to-t from-neutral via-neutral/50 to-transparent opacity-30" />
-                {/* Overlay Link(s) */}
-                <div className="absolute inset-0 flex items-center justify-center gap-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <a
-                    href={project.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`p-3 rounded-full glass-custom hover:bg-neutral transition-all ${
-                      project.link ? "" : "pointer-events-none opacity-50"
-                    }`}
-                  >
-                    <ArrowUpRight className="w-5 h-5" />
-                  </a>
-                  <a
-                    href={project.github || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-3 rounded-full glass-custom hover:bg-neutral transition-all"
-                  >
-                    <Github className="w-5 h-5" />
-                  </a>
-                </div>
+        <div className="detail-cell">
+          <div
+            id="pDetail"
+            ref={boxRef}
+            className={`frame unfurl detail ${phase}`.trim()}
+            style={{ minHeight }}
+            aria-live="polite"
+          >
+            <Detail p={projects[shown]} />
+          </div>
+          <div className="detail-measure" ref={measureRef} aria-hidden="true">
+            {projects.map((p) => (
+              <div key={p.title} className="frame detail">
+                <Detail p={p} />
               </div>
-              {/* Project Content */}
-              <div className="p-6 space-y-4 text-accent-content">
-                <div className="flex items-start justify-between">
-                  <h3 className="text-xl font-semibold group-hover:text-base-content transition-colors">
-                    {project.title}
-                  </h3>
-                  <ArrowUpRight className="w-5 h-5 text-accent-content/70 group-hover:text-base-content group-hover:translate-x-1 group-hover:-translate-y-1 transition-all" />
-                </div>
-                <p className="text-accent-content/70 text-sm">
-                  {project.description}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {project.tags.map((tag, tagIndex) => (
-                    <span
-                      key={tagIndex}
-                      className="px-4 py-1.5 rounded-full bg-neutral text-xs font-medium border border-base-200/40 text-accent-content/70 hover:text-base-content hover:border-neutral-content/50 transition-all duration-300"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* View All Button */}
-        <div className="hidden text-center mt-12 animate-fade-in animation-delay-500">
-          <button className="btn btn-outline text-lg rounded-full font-normal py-6">
-            <span className="relative z-10 flex items-center justify-center gap-2">
-              View All Projects
-              <ArrowUpRight className="w-5 h-5" />
-            </span>
-          </button>
+            ))}
+          </div>
         </div>
       </div>
-    </section>
+    </Section>
   );
 };
